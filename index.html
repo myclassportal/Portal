@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>پرتال دانش‌آموزی کلاس</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00796b">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <script>
+        function showError(msg) {
+            const err = document.getElementById('error-overlay');
+            if (err) {
+                const isAuthError = msg.includes("تایید هویت") || msg.includes("توکن") || msg.includes("امنیتی") || msg.includes("یافت نشد") || msg.includes("اشتباهه");
+                let subtext = '';
+                
+                if (isAuthError) {
+                    subtext = `
+                        احتمالاً رمز ورودت (توکن) تغییر کرده.<br>
+                        <strong>راه حل:</strong> لطفاً روی آخرین لینکی که در واتساپ برات فرستاده شده بزن تا برنامه به صورت خودکار با رمز جدید باز بشه.
+                    `;
+                } else {
+                    subtext = `
+                        لطفاً اینترنت گوشی یا وای‌فای رو چک کن و بعد دوباره صفحه رو رفرش (بارگذاری) کن.
+                    `;
+                }
+
+                err.innerHTML = `
+                    <div style="font-size: 1.1rem; margin-bottom: 10px;">⚠️ ${msg}</div>
+                    <div style="font-size: 0.85rem; color: #555; font-weight: normal; line-height: 1.6;">
+                        ${subtext}
+                    </div>
+                `;
+                err.style.display = 'block';
+            }
+            window.scrollTo(0, 0);
+        }
+        function toPersianNum(num) {
+            if (num === null || num === undefined) return '';
+            return num.toString().replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+        }
+    </script>
+    <script src="supabase.js" defer></script>
+    <script src="portal-db.js" defer></script>
+    <style>
+        @font-face {
+            font-family: 'Vazirmatn';
+            src: url('Vazirmatn-Regular.woff2') format('woff2');
+            font-weight: 400;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'Vazirmatn';
+            src: url('Vazirmatn-Bold.woff2') format('woff2');
+            font-weight: 700;
+            font-style: normal;
+            font-display: swap;
+        }
+
+        :root {
+            --primary: #00796b;
+            --primary-dark: #004d40;
+            --bg: #f4f4f9;
+            --text: #333;
+            --boy-bg: #e3f2fd;
+            --girl-bg: #fce4ec;
+            --card-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            --grade-1-bg: #C8E6C9;
+            --grade-1-text: #1B5E20;
+            --grade-2-bg: #DCEDC8;
+            --grade-2-text: #33691E;
+            --grade-3-bg: #FFECB3;
+            --grade-3-text: #FF6F00;
+            --grade-4-bg: #FFCDD2;
+            --grade-4-text: #B71C1C;
+        }
+
+        body {
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 15px;
+            direction: rtl;
+            text-align: right;
+            margin: 0;
+            padding-bottom: 50px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--card-shadow);
+            margin-bottom: 20px;
+            border-top: 5px solid var(--primary);
+        }
+
+        .header-card h1 {
+            margin: 0 0 5px 0;
+            font-size: 1.3rem;
+            color: var(--primary);
+        }
+
+        .header-card h2 {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #666;
+            font-weight: normal;
+        }
+
+        .student-banner {
+            background: #fff;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: var(--card-shadow);
+            text-align: center;
+        }
+
+        .student-banner.boy {
+            background-color: var(--boy-bg);
+            border: 1px solid #bbdefb;
+        }
+
+        .student-banner.girl {
+            background-color: var(--girl-bg);
+            border: 1px solid #ffcdd2;
+        }
+
+        .student-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin: 0 0 5px 0;
+            color: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .quote-card {
+            background: #fff8e1;
+            border-right: 4px solid #ffb300;
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: right;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .quote-card p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #5d4037;
+            line-height: 1.4;
+            font-weight: bold;
+        }
+
+        .mosaic-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .mosaic-grid .mosaic-tile {
+            aspect-ratio: 1/1;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            box-shadow: var(--card-shadow);
+            cursor: pointer;
+            transition: transform 0.2s;
+            text-align: center;
+            padding: 10px;
+            position: relative;
+        }
+
+        .mosaic-tile:active {
+            transform: scale(0.96);
+        }
+
+        .mosaic-tile i {
+            font-size: 2.2em;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .tile-grades {
+            background: linear-gradient(135deg, #00796b, #004d40);
+        }
+
+        .tile-checklists {
+            background: linear-gradient(135deg, #8e24aa, #4a148c);
+        }
+
+        .tile-homework {
+            background: linear-gradient(135deg, #0288d1, #01579b);
+            grid-column: span 2;
+            aspect-ratio: auto;
+            padding: 20px;
+            min-height: 100px;
+        }
+
+        .tile-pie-chart {
+            position: absolute;
+            bottom: 12px;
+            right: 15px;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            background-clip: padding-box;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.25);
+            background: #757575;
+        }
+
+        .tile-stars {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            background: rgba(0,0,0,0.25);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .bell-icon {
+            position: absolute;
+            top: 10px;
+            left: 12px;
+            font-size: 1.1rem;
+            display: none;
+            animation: bellRing 1.5s ease infinite;
+        }
+
+        @keyframes bellRing {
+            0% { transform: rotate(0); }
+            10% { transform: rotate(15deg); }
+            20% { transform: rotate(-10deg); }
+            30% { transform: rotate(10deg); }
+            40% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+            60% { transform: rotate(0); }
+            100% { transform: rotate(0); }
+        }
+
+        @keyframes highlightPulse {
+            0% { background-color: #fff9c4; }
+            50% { background-color: #fffde7; }
+            100% { background-color: #ffffff; }
+        }
+
+        @keyframes highlightPulseTable {
+            0% { background-color: #fff9c4; }
+            50% { background-color: #fffde7; }
+            100% { background-color: transparent; }
+        }
+
+        @keyframes buttonBlink {
+            0% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.06); filter: brightness(1.2); }
+            100% { transform: scale(1); filter: brightness(1); }
+        }
+
+        .new-item-highlight {
+            animation: highlightPulse 1s ease-in-out 4 !important;
+        }
+
+        tr.new-item-highlight {
+            animation: highlightPulseTable 1s ease-in-out 4 !important;
+        }
+
+        .btn-blink {
+            animation: buttonBlink 0.6s ease-in-out 6;
+        }
+
+        .page {
+            display: none;
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: var(--card-shadow);
+            margin-top: 10px;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .page-header h3 {
+            margin: 0;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .back-btn {
+            background-color: #555;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 6px 15px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: bold;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+        }
+
+        .report-section {
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .report-section-title {
+            font-weight: bold;
+            color: var(--primary-dark);
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .grade-badge {
+            font-size: 0.8rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .grade-1 { background-color: var(--grade-1-bg); color: var(--grade-1-text); }
+        .grade-2 { background-color: var(--grade-2-bg); color: var(--grade-2-text); }
+        .grade-3 { background-color: var(--grade-3-bg); color: var(--grade-3-text); }
+        .grade-4 { background-color: var(--grade-4-bg); color: var(--grade-4-text); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+            font-size: 0.85rem;
+        }
+
+        table th, table td {
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+        }
+
+        table th {
+            background-color: #e0f2f1;
+            color: var(--primary-dark);
+        }
+
+        .task-group h4 {
+            margin: 15px 0 8px 0;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #eee;
+            font-size: 0.95rem;
+        }
+
+        .task-row {
+            background: #fff;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            border-right: 4px solid #ccc;
+            font-size: 0.85rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #eee;
+            border-right-width: 5px;
+        }
+
+        .task-row.done {
+            border-right-color: #2e7d32;
+        }
+
+        .task-row.pending {
+            border-right-color: #c62828;
+        }
+
+        .task-title-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .task-meta {
+            font-size: 0.75rem;
+            color: #666;
+            margin: 2px 0;
+        }
+
+        .task-link {
+            display: inline-block;
+            margin-top: 5px;
+            color: #0288d1;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .task-link:hover {
+            text-decoration: underline;
+        }
+
+        .date-filter-box {
+            background: #fafafa;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .filter-btn-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 10px;
+        }
+
+        .filter-btn-row button {
+            flex: 1;
+            padding: 8px;
+            font-weight: bold;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: white;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+            background-color: #78909c;
+            transition: background-color 0.2s;
+        }
+
+        .date-input-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .date-input-row input {
+            flex: 1;
+            padding: 6px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
+        }
+
+        #error-overlay {
+            display: none;
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ffcdd2;
+            text-align: center;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        #portal-top-alert {
+            display: none;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 15px;
+            box-shadow: var(--card-shadow);
+            text-align: right;
+            align-items: center;
+            gap: 10px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        .blink-text {
+            animation: blink 1s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2.5px); }
+            75% { transform: translateX(2.5px); }
+        }
+        .shake-text {
+            animation: shake 0.15s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .pulse-text {
+            animation: pulse 1s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        .photo-upload-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px) saturate(160%);
+            -webkit-backdrop-filter: blur(12px) saturate(160%);
+            z-index: 4000;
+            justify-content: center;
+            align-items: center;
+            direction: rtl;
+        }
+
+        .photo-modal-content {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.15), 
+                        inset 0 1px 0 rgba(255, 255, 255, 0.6);
+            width: 95%;
+            max-width: 480px;
+            border-radius: 24px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            max-height: 92vh;
+            overflow-y: auto;
+        }
+
+        .btn-joyful-camera {
+            background: linear-gradient(135deg, #0288d1, #00b0ff) !important;
+            box-shadow: 0 4px 12px rgba(2, 136, 209, 0.25);
+            color: white;
+            border: none;
+            border-radius: 12px !important;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-joyful-gallery {
+            background: linear-gradient(135deg, #7b1fa2, #ba68c8) !important;
+            box-shadow: 0 4px 12px rgba(123, 31, 162, 0.25);
+            color: white;
+            border: none;
+            border-radius: 12px !important;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-joyful-crop {
+            background: linear-gradient(135deg, #2e7d32, #4caf50) !important;
+            box-shadow: 0 4px 12px rgba(46, 125, 50, 0.25);
+            color: white;
+            border: none;
+            border-radius: 12px !important;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-joyful-upload {
+            background: linear-gradient(135deg, #ff9100, #ff3d00) !important;
+            box-shadow: 0 4px 12px rgba(255, 145, 0, 0.3);
+            color: white;
+            border: none;
+            border-radius: 12px !important;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-joyful-cancel {
+            background: #90a4ae !important;
+            color: white;
+            border: none;
+            border-radius: 12px !important;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .btn-joyful-camera:active, 
+        .btn-joyful-gallery:active, 
+        .btn-joyful-crop:active, 
+        .btn-joyful-upload:active, 
+        .btn-joyful-cancel:active {
+            transform: scale(0.95);
+        }
+
+        .crop-area-wrapper {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: #1e1e1e;
+            position: relative;
+            overflow: hidden;
+            border-radius: 16px;
+            margin: 15px 0;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.4), 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        #cropping-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+        }
+
+        .queue-container {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 12px 0;
+        }
+
+        .queue-slot {
+            width: 80px;
+            height: 80px;
+            border: 2px dashed rgba(0,0,0,0.2);
+            border-radius: 14px;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            background-color: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(5px);
+            transition: all 0.2s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+
+        .queue-slot .remove-img {
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            background: #d32f2f;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .size-badge {
+            display: block;
+            font-size: 0.65rem;
+            background: #eceff1;
+            color: #37474f;
+            padding: 2px 6px;
+            border-radius: 6px;
+            position: absolute;
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            font-weight: bold;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #eceff1;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: #2e7d32;
+            transition: width 0.2s;
+        }
+
+        .preview-thumbnail-list {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .preview-thumb {
+            width: 50px;
+            height: 50px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f5f5f5;
+            font-size: 2.6rem;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.05);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="error-overlay"></div>
+
+    <div id="portal-top-alert">
+        <span id="portal-top-alert-icon" style="font-size: 1.3rem;"></span>
+        <span id="portal-top-alert-text" style="font-size: 0.85rem; font-weight: bold;"></span>
+    </div>
+
+    <div id="portal-content">
+        <div class="header-card">
+            <h1 id="portal-school-name">داریم اسم مدرسه رو می‌گیریم... ⏳</h1>
+            <h2 id="portal-grade-level">داریم مشخصات کلاس رو بارگذاری می‌کنیم...</h2>
+        </div>
+
+        <div id="portal-daily-message" style="display: none; background: #FFFDF5; border: 1px solid #ffe0b2; border-right: 5px solid #ff9800; color: #333; border-radius: 15px; padding: 15px; margin-bottom: 20px; box-shadow: var(--card-shadow); text-align: right; position: relative;">
+            <span style="position: absolute; top: -10px; right: 15px; background: #ff9800; color: white; padding: 2px 10px; border-radius: 10px; font-size: 0.7rem; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">📢 پیام روزانه معلم</span>
+            <p id="daily-message-text" style="margin: 5px 0 0 0; font-size: 0.9rem; line-height: 1.5; font-weight: bold; white-space: pre-wrap;"></p>
+            <span id="daily-message-time" style="display: block; font-size: 0.7rem; color: #777; margin-top: 5px; text-align: left;"></span>
+        </div>
+
+        <div class="student-banner" id="student-card-banner">
+            <div class="student-name">
+                <span id="portal-student-name">کاربر مهمان ⏳</span>
+                <span id="portal-total-stars" style="color: #ffb300;">⭐ ۰</span>
+            </div>
+            <div style="font-size: 0.85rem; color: #555;" id="portal-student-id-display">شناسه کاربری: ---</div>
+            <div class="quote-card">
+                <p id="portal-motivational-quote">داریم پیام انگیزشی کلاس رو بارگذاری می‌کنیم...</p>
+            </div>
+        </div>
+
+        <div class="mosaic-grid">
+            <div class="mosaic-tile tile-grades" onclick="goToPage('page-report')">
+                <span class="tile-stars" id="stars-grades">⭐ ۰</span>
+                <span class="bell-icon" id="bell-grades">🔔</span>
+                <i>📊</i>
+                <span>کارنامه من</span>
+            </div>
+            <div class="mosaic-tile tile-checklists" onclick="goToPage('page-checklist')">
+                <span class="tile-stars" id="stars-checklists">⭐ ۰</span>
+                <span class="bell-icon" id="bell-checklists">🔔</span>
+                <i>✅</i>
+                <span>چک‌لیست‌های کلاسی من</span>
+            </div>
+            <div class="mosaic-tile tile-homework" onclick="goToPage('page-homework')">
+                <span class="tile-stars" id="stars-homeworks">⭐ ۰</span>
+                <span class="bell-icon" id="bell-homeworks">🔔</span>
+                <i>📋</i>
+                <span>تکالیف من</span>
+                <div id="hw-pie-chart" class="tile-pie-chart"></div>
+            </div>
+        </div>
+
+        <div id="page-report" class="page">
+            <div class="page-header">
+                <h3>📊 کارنامه توصیفی من</h3>
+                <button class="back-btn" onclick="goToPage('page-dashboard')">برگشت</button>
+            </div>
+            <div id="report-details-container">
+                <p style="text-align:center; color:#666;">داریم نمره‌ها رو بارگذاری می‌کنیم... ⏳</p>
+            </div>
+        </div>
+
+        <div id="page-homework" class="page">
+            <div class="page-header">
+                <h3>📋 وضعیت تکالیف من</h3>
+                <button class="back-btn" onclick="goToPage('page-dashboard')">برگشت</button>
+            </div>
+
+            <div class="date-filter-box">
+                <div class="filter-btn-row">
+                    <button id="btn-hw-today" onclick="setPortalHwDateFilter('today')">امروز</button>
+                    <button id="btn-hw-yesterday" onclick="setPortalHwDateFilter('yesterday')">دیروز</button>
+                    <button id="btn-hw-all" onclick="setPortalHwDateFilter('all')">همه</button>
+                </div>
+                <div class="date-input-row">
+                    <input type="date" id="portal-hw-start" onchange="renderHomeworks()">
+                    <span style="font-size:0.8rem; color:#666;">تا</span>
+                    <input type="date" id="portal-hw-end" onchange="renderHomeworks()">
+                </div>
+            </div>
+
+            <div id="homework-summary-banner" style="display:flex; gap:10px; margin-bottom:15px; text-align:center;">
+                <div style="flex:1; background:#e8f5e9; padding:8px; border-radius:8px; border:1px solid #c8e6c9;">
+                    <span style="font-size:1.1rem; font-weight:bold; color:#2e7d32; display:block;" id="portal-done-count">0</span>
+                    <span style="font-size:0.75rem; color:#2e7d32;">انجام دادی</span>
+                </div>
+                <div style="flex:1; background:#ffebee; padding:8px; border-radius:8px; border:1px solid #ffcdd2;">
+                    <span style="font-size:1.1rem; font-weight:bold; color:#c62828; display:block;" id="portal-pending-count">0</span>
+                    <span style="font-size:0.75rem; color:#c62828;">باقی‌مونده</span>
+                </div>
+            </div>
+            <div class="task-group">
+                <h4 style="color: #c62828;">🔻 تکالیفی که انجام ندادی</h4>
+                <div id="portal-list-pending">
+                    <p style="text-align:center; color:#666;">داریم بارگذاری می‌کنیم... ⏳</p>
+                </div>
+            </div>
+            <div class="task-group">
+                <h4 style="color: #2e7d32;">🔺 تکالیفی که انجام دادی</h4>
+                <div id="portal-list-done">
+                    <p style="text-align:center; color:#666;">داریم بارگذاری می‌کنیم... ⏳</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-checklist" class="page">
+            <div class="page-header">
+                <h3>✅ چک‌لیست‌های هدف کلاسی</h3>
+                <button class="back-btn" onclick="goToPage('page-dashboard')">برگشت</button>
+            </div>
+            <div id="portal-checklists-container">
+                <p style="text-align:center; color:#666;">داریم اطلاعات هدف‌های کلاسی رو می‌گیریم... ⏳</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="photo-upload-modal" class="photo-upload-modal">
+    <div class="photo-modal-content">
+        <h3 id="upload-modal-title" style="margin-top:0; color:var(--primary-dark); text-align:center; font-size:1.1rem; font-weight: bold;">📷 ارسال تصویر تکلیف</h3>
+        
+        <div style="display:flex; gap:12px; justify-content:center; margin-bottom: 5px;">
+            <button class="back-btn btn-joyful-camera" style="flex:1; padding:12px;" onclick="triggerFileInput('camera')">📸 دوربین گوشی</button>
+            <button class="back-btn btn-joyful-gallery" style="flex:1; padding:12px;" onclick="triggerFileInput('gallery')">🖼️ گالری تصاویر</button>
+        </div>
+        
+        <input type="file" id="portal-file-picker" style="display:none;" accept="image/*" onchange="handleImageSelected(event)">
+        
+        <div class="crop-area-wrapper">
+            <canvas id="cropping-canvas"></canvas>
+        </div>
+        
+        <p style="font-size:0.75rem; color:#444; text-align:center; margin:5px 0; font-weight: bold; background: rgba(255,255,255,0.4); padding: 4px; border-radius: 8px;">
+            💡 گوشه‌ها یا هر کدوم از ۴ طرف کادر رو جابه‌جا کن؛ برای جابه‌جایی کل کادر هم می‌تونی وسطش رو بکشی.
+        </p>
+        
+        <div style="text-align:center; margin-top: 8px;">
+            <button class="back-btn btn-joyful-crop" style="width:160px; padding:10px;" id="crop-select-btn" onclick="addCroppedImageToQueue()" disabled>✂️ انتخاب و برش عکس</button>
+        </div>
+
+        <h4 style="font-size:0.85rem; margin:15px 0 5px 0; color:#222; text-align:right; font-weight: bold;">📥 صف ارسال (حداکثر ۲ تا تصویر):</h4>
+        <div class="queue-container">
+            <div class="queue-slot" id="queue-slot-0"></div>
+            <div class="queue-slot" id="queue-slot-1"></div>
+        </div>
+
+        <div class="progress-bar-container" id="upload-progress-container">
+            <div class="progress-bar-fill" id="upload-progress-fill"></div>
+        </div>
+        <p id="upload-status-text" style="font-size:0.8rem; color:#2e7d32; text-align:center; font-weight:bold; margin-top:5px; display:none;"></p>
+
+        <div style="display:flex; gap:12px; margin-top:20px;">
+            <button class="back-btn btn-joyful-cancel" style="flex:1; padding:12px;" onclick="closePhotoUploadModal()">بی‌خیال</button>
+            <button class="back-btn btn-joyful-upload" style="flex:1; padding:12px;" id="final-upload-btn" onclick="submitPhotosQueue()" disabled>📤 ارسال نهایی تصاویر</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    var GRADES = {
+        '1': { text: 'خیلی خوب', emoji: '🟢', class: 'grade-1', val: 4 },
+        '2': { text: 'خوب', emoji: '🟡', class: 'grade-2', val: 3 },
+        '3': { text: 'قابل قبول', emoji: '🟠', class: 'grade-3', val: 2 },
+        '4': { text: 'نیاز به تلاش', emoji: '🔴', class: 'grade-4', val: 1 }
+    };
+
+    var supabaseClient = null;
+    var studentData = null;
+    var gradesList = [];
+    var subjectsList = [];
+    var homeworksList = [];
+    var studentHomeworksStatus = [];
+    var checklistsList = [];
+    var checklistRecordsList = [];
+    var gameProgressList = [];
+    var activeGeneralQuotes = [];
+    var activeHwQuote = "";
+    var alternateQuoteToggle = false;
+    var quoteInterval = null;
+    var teacherPhone = "";
+
+    var isUploadingActive = false;
+    var currentHomeworkIdForUpload = null;
+    var rawSelectedImage = null;
+    var queueImages = [];
+
+    var cropBox = { x: 20, y: 20, w: 260, h: 260 };
+    var imgRenderBox = { x: 0, y: 0, w: 300, h: 300 };
+    var activeHandle = null; 
+    var dragStart = { x: 0, y: 0 };
+    var cropBoxStart = { x: 0, y: 0, w: 0, h: 0 };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            if (typeof window.supabase === 'undefined' && typeof supabase === 'undefined') {
+                showError("خطا: فایل کتابخانه supabase.js توی ریشه هاست پیدا نشد.");
+                return;
+            }
+            initPortalSupabase();
+            setupCroppingCanvas();
+        } catch (err) {
+            showError("خطا توی بارگذاری اولیه فایل‌های اتصال دیتابیس.");
+        }
+    });
+
+    function getSeenList(key) {
+        try {
+            const val = localStorage.getItem(key);
+            return val ? JSON.parse(val) : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveSeenList(key, list) {
+        try {
+            localStorage.setItem(key, JSON.stringify(list));
+        } catch (e) {}
+    }
+
+    function renderDashboard() {
+        const banner = document.getElementById('student-card-banner');
+        const isGirl = studentData.gender === 'girl' || studentData.gender === 'female';
+        
+        banner.className = `student-banner ${isGirl ? 'girl' : 'boy'}`;
+        document.getElementById('portal-student-name').textContent = `${isGirl ? '👧' : '👦'} ${studentData.name}`;
+        document.getElementById('portal-student-id-display').textContent = `شناسه کاربری: ${toPersianNum(studentData.id)}`;
+
+        let totalGradesValSum = 0;
+        let countedGrades = 0;
+        gradesList.forEach(g => {
+            if (g.grade_value && GRADES[g.grade_value]) {
+                totalGradesValSum += GRADES[g.grade_value].val;
+                countedGrades++;
+            }
+        });
+        const gradesAvg = countedGrades > 0 ? (totalGradesValSum / countedGrades) : 0;
+
+        let pendingHwsCount = 0;
+        studentHomeworksStatus.forEach(sh => {
+            if (!sh.is_done) pendingHwsCount++;
+        });
+
+        let totalHwCount = studentHomeworksStatus.length;
+        let doneHwCount = studentHomeworksStatus.filter(function(sh) { return sh.is_done; }).length;
+        const pieChart = document.getElementById('hw-pie-chart');
+        if (pieChart) {
+            if (totalHwCount > 0) {
+                let donePercent = Math.round((doneHwCount / totalHwCount) * 100);
+                pieChart.style.background = 'conic-gradient(#2e7d32 0% ' + donePercent + '%, #c62828 ' + donePercent + '% 100%)';
+            } else {
+                pieChart.style.background = '#757575';
+            }
+        }
+
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const todayStr = `${year}-${month}-${day}`;
+
+        let todayPendingHwCount = 0;
+        let todayTotalHwCount = 0;
+        studentHomeworksStatus.forEach(sh => {
+            const hw = homeworksList.find(h => h.id === sh.homework_id);
+            if (hw && hw.reg_date === todayStr) {
+                todayTotalHwCount++;
+                if (!sh.is_done) {
+                    todayPendingHwCount++;
+                }
+            }
+        });
+
+        let todayHwDone = false;
+        if (todayTotalHwCount > 0 && todayPendingHwCount === 0) {
+            todayHwDone = true;
+        }
+
+        const alertBox = document.getElementById('portal-top-alert');
+        const alertIcon = document.getElementById('portal-top-alert-icon');
+        const alertText = document.getElementById('portal-top-alert-text');
+
+        if (todayTotalHwCount > 0) {
+            alertBox.style.display = 'flex';
+            
+            let rejectedTodayHw = null;
+            studentHomeworksStatus.forEach(sh => {
+                const hw = homeworksList.find(h => h.id === sh.homework_id);
+                if (hw && hw.reg_date === todayStr && hw.needs_photo) {
+                    const photos = studentHomeworkPhotosList ? studentHomeworkPhotosList.filter(p => p.homework_id === hw.id) : [];
+                    if (photos.length > 0 && photos[photos.length - 1].status === 'rejected') {
+                        rejectedTodayHw = hw;
+                    }
+                }
+            });
+
+            let newlyApprovedTodayHw = null;
+            const seenApproved = getSeenList('seen_approved_photos');
+            studentHomeworksStatus.forEach(sh => {
+                const hw = homeworksList.find(h => h.id === sh.homework_id);
+                if (hw && hw.reg_date === todayStr && hw.needs_photo) {
+                    const photos = studentHomeworkPhotosList ? studentHomeworkPhotosList.filter(p => p.homework_id === hw.id) : [];
+                    if (photos.length > 0 && photos[photos.length - 1].status === 'approved') {
+                        const photoRecordId = photos[photos.length - 1].id;
+                        if (!seenApproved.includes(photoRecordId)) {
+                            newlyApprovedTodayHw = { hw: hw, photoRecordId: photoRecordId };
+                        }
+                    }
+                }
+            });
+
+            if (rejectedTodayHw) {
+                alertBox.style.background = '#ffebee';
+                alertBox.style.border = '1px solid #ffcdd2';
+                alertBox.style.borderRight = '5px solid #d32f2f';
+                alertIcon.textContent = '❌';
+                alertText.textContent = 'تصویر تکلیفِ "' + rejectedTodayHw.title + '" نیاز به اصلاح داره. پیام معلم رو چک کن.';
+                alertText.style.color = '#c62828';
+            } else if (newlyApprovedTodayHw) {
+                alertBox.style.background = '#e8f5e9';
+                alertBox.style.border = '1px solid #c8e6c9';
+                alertBox.style.borderRight = '5px solid #2e7d32';
+                alertIcon.textContent = '🎉';
+                alertText.textContent = 'تبریک! تصویر تکلیفِ "' + newlyApprovedTodayHw.hw.title + '" تایید شد و ستاره‌ات رو گرفتی! ⭐';
+                alertText.style.color = '#1b5e20';
+                
+                seenApproved.push(newlyApprovedTodayHw.photoRecordId);
+                saveSeenList('seen_approved_photos', seenApproved);
+            } else if (todayPendingHwCount > 0) {
+                alertBox.style.background = '#fff3e0';
+                alertBox.style.border = '1px solid #ffe082';
+                alertBox.style.borderRight = '5px solid #ffb300';
+                alertIcon.textContent = '⚠️';
+                if (todayPendingHwCount === 1) {
+                    alertText.textContent = 'امروز یه تکلیف جدید داری که هنوز انجام ندادی! بدو برو انجامش بده که منتظر تلاش قشنگتمم. ✍️';
+                } else {
+                    alertText.textContent = 'امروز ' + toPersianNum(todayPendingHwCount) + ' تا تکلیف جدید داری که هنوز انجامشون ندادی! بدو برو انجامشون بده که منتظر تلاش قشنگتمم. ✍️';
+                }
+                alertText.style.color = '#b71c1c';
+            } else if (todayHwDone) {
+                alertBox.style.background = '#e8f5e9';
+                alertBox.style.border = '1px solid #c8e6c9';
+                alertBox.style.borderRight = '5px solid #2e7d32';
+                alertIcon.textContent = '🏆';
+                alertText.textContent = 'آفرین قهرمان پرتلاش! همه تکالیف امروز رو به موقع و عالی انجام دادی. تو فوق‌العاده‌ای! 😍🥇';
+                alertText.style.color = '#1b5e20';
+            }
+        } else {
+            alertBox.style.display = 'none';
+        }
+
+        generateMotivationalQuote(gradesAvg, pendingHwsCount);
+    }
+
+    function generateMotivationalQuote(gradesAvg, pendingHwsCount) {
+        let genQuotes = [];
+        if (gradesAvg >= 3.5) {
+            genQuotes.push("وای کارت بی‌نظیره! وقتی نمره‌هات رو می‌بینم کلی انرژی می‌گیرم. همین‌طوری پرقدرت جلو برو قهرمان! ⭐🚀");
+            genQuotes.push("تو واقعاً مایه افتخار کلاس مایی. از تلاش قشنگت برای درس‌ها خیلی ممنونم، تو فوق‌العاده‌ای! 🏆❤️");
+        } else if (gradesAvg >= 2.5) {
+            genQuotes.push("هر قدم کوچیکی که برمی‌داری تو رو به رویاهات نزدیک‌تر می‌کنه. به توانایی‌هات ایمان داشته باش دوست من! 💫🌈");
+        } else if (gradesAvg > 0) {
+            genQuotes.push("اشتباه‌ها فقط فرصت‌هایی هستن که دفعه بعد باهوش‌تر تلاش کنی. من به هوش و پشتکارت ایمان دارم! ❤️💪");
+            genQuotes.push("مهم نیست چقدر آروم جلو می‌ری، مهم اینه که دست از تلاش برنداری. با هم حتماً موفق می‌شیم! ⚡✊");
+        } else {
+            genQuotes.push("امروز یه روز جدیده! مطمئنم با شروع پرقدرتت از همین امروز، می‌تونی بهترین نتیجه‌ها رو بگیری. 🌟🎈");
+        }
+
+        let hQuote = "";
+        if (pendingHwsCount === 0 && homeworksList.length > 0) {
+            hQuote = "نظم تو توی انجام تکالیف واقعاً قشنگه. چقدر لذت‌بخشه که این‌قدر وظیفه‌شناسی! 🥇👏";
+        } else if (pendingHwsCount > 0) {
+            hQuote = `تعداد ${toPersianNum(pendingHwsCount)} تا تکلیف کوچولو منتظرته. تا تمومشون نکردی دست از تلاش برندار، تو می‌تونی! ✍️✨`;
+        }
+
+        activeGeneralQuotes = genQuotes;
+        activeHwQuote = hQuote;
+        alternateQuoteToggle = false;
+
+        showRandomQuote();
+
+        if (quoteInterval) clearInterval(quoteInterval);
+        quoteInterval = setInterval(showRandomQuote, 30000);
+    }
+
+    function showRandomQuote() {
+        const quoteEl = document.getElementById('portal-motivational-quote');
+        if (!quoteEl) return;
+
+        if (activeHwQuote && alternateQuoteToggle) {
+            quoteEl.textContent = activeHwQuote;
+            alternateQuoteToggle = false;
+        } else {
+            if (activeGeneralQuotes.length > 0) {
+                const randomIndex = Math.floor(Math.random() * activeGeneralQuotes.length);
+                const phrase = activeGeneralQuotes[randomIndex];
+                quoteEl.textContent = phrase;
+            }
+        }
+    }
+
+    function renderIndividualReport() {
+        const display = document.getElementById('report-details-container');
+        if (!display) return;
+        display.innerHTML = '';
+
+        var html = '';
+        var hasData = false;
+
+        subjectsList.forEach(sub => {
+            if (sub.is_abs) return;
+
+            let details = [];
+            let counts = {'1': 0, '2': 0, '3': 0, '4': 0};
+            let sum = 0;
+            let totalCount = 0;
+
+            const subGrades = gradesList.filter(g => g.subject_id === sub.id);
+            subGrades.forEach(g => {
+                const val = g.grade_value;
+                if (val && GRADES[val]) {
+                    sum += GRADES[val].val;
+                    totalCount++;
+                    counts[val]++;
+                    details.push({
+                        id: g.id || `${g.subject_id}_${g.lesson_key}_${g.recorded_date}`,
+                        lesson: g.lesson_key,
+                        grade: GRADES[val],
+                        date: g.recorded_date
+                    });
+                }
+            });
+
+            if (totalCount > 0) {
+                hasData = true;
+                const avg = sum / totalCount;
+                let finalKey = avg >= 3.5 ? '1' : avg >= 2.5 ? '2' : avg >= 1.5 ? '3' : '4';
+                let finalGrade = GRADES[finalKey];
+
+                let statHtml = '<div style="margin: 5px 0; font-size: 0.75rem; display:flex; gap:5px; flex-wrap:wrap;">';
+                if (counts['1']) statHtml += `<span style="color:#1B5E20; background:#C8E6C9; padding:2px 6px; border-radius:4px;">خیلی خوب: ${toPersianNum(counts['1'])}</span>`;
+                if (counts['2']) statHtml += `<span style="color:#33691E; background:#DCEDC8; padding:2px 6px; border-radius:4px;">خوب: ${toPersianNum(counts['2'])}</span>`;
+                if (counts['3']) statHtml += `<span style="color:#E65100; background:#FFECB3; padding:2px 6px; border-radius:4px;">قابل قبول: ${toPersianNum(counts['3'])}</span>`;
+                if (counts['4']) statHtml += `<span style="color:#B71C1C; background:#FFCDD2; padding:2px 6px; border-radius:4px;">نیاز به تلاش: ${toPersianNum(counts['4'])}</span>`;
+                statHtml += '</div>';
+
+                details.sort((a, b) => {
+                    const lA = parseInt(a.lesson) || 0;
+                    const lB = parseInt(b.lesson) || 0;
+                    return lA - lB;
+                });
+
+                let detailsRows = details.map(d => {
+                    return `
+                        <tr>
+                            <td>درس ${toPersianNum(d.lesson)}</td>
+                            <td class="${d.grade.class}"><b>${d.grade.text}</b></td>
+                            <td>${toPersianNum(d.date ? d.date.replace(/-/g, '/') : '')}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                html += `
+                    <div class="report-section">
+                        <div class="report-section-title">
+                            <span>${sub.emoji || '📘'} ${sub.name}</span>
+                            <span class="grade-badge ${finalGrade.class}">${finalGrade.text}</span>
+                        </div>
+                        ${statHtml}
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>درس</th>
+                                    <th>وضعیت</th>
+                                    <th>تاریخ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${detailsRows}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        });
+
+        const absSub = subjectsList.find(s => s.is_abs);
+        if (absSub) {
+            let absDates = [];
+            gradesList.forEach(g => {
+                if (g.subject_id === absSub.id) {
+                    if (g.grade_value === '4' || g.grade_value === 'M') {
+                        const statusText = g.grade_value === '4' ? 'غیرموجه' : 'موجه';
+                        const cleanDate = g.lesson_key ? g.lesson_key.replace(/-/g, '/') : '';
+                        absDates.push(`${toPersianNum(cleanDate)} (${statusText})`);
+                    }
+                }
+            });
+
+            html += `
+                <div class="report-section" style="border-bottom:none;">
+                    <div class="report-section-title" style="color:#d32f2f;">❌ وضعیت حضور و غیاب</div>
+            `;
+            if (absDates.length > 0) {
+                html += `<div style="color:#c62828; font-size:0.85rem;">⚠️ تعداد <b>${toPersianNum(absDates.length)}</b> غیبت برات ثبت شده:<br>${absDates.join('، ')}</div>`;
+            } else {
+                html += `<div style="color:#2e7d32; font-size:0.85rem;">✅ حضور منظم داشتی و غیبتی برات ثبت نشده.</div>`;
+            }
+            html += `</div>`;
+        }
+
+        if (hasData || absSub) {
+            display.innerHTML = html;
+        } else {
+            display.innerHTML = '<p style="text-align:center; color:#777; font-size:0.9rem;">هنوز نمره‌ای توی سیستم ثبت نشده.</p>';
+        }
+    }
+
+    function renderReport() {
+        renderIndividualReport();
+    }
+
+    function renderHomeworks() {
+        const listPending = document.getElementById('portal-list-pending');
+        const listDone = document.getElementById('portal-list-done');
+        const startDate = document.getElementById('portal-hw-start').value;
+        const endDate = document.getElementById('portal-hw-end').value;
+        if (!listPending || !listDone) return;
+
+        listPending.innerHTML = ''; listDone.innerHTML = '';
+        let countD = 0;
+        let countP = 0;
+        const seenHws = getSeenList('seen_homeworks');
+
+        studentHomeworksStatus.sort((a, b) => {
+            const hwA = homeworksList.find(h => h.id === a.homework_id);
+            const hwB = homeworksList.find(h => h.id === b.homework_id);
+            const dateA = hwA && hwA.reg_date ? hwA.reg_date : '';
+            const dateB = hwB && hwB.reg_date ? hwB.reg_date : '';
+            return dateB.localeCompare(dateA);
+        });
+
+        studentHomeworksStatus.forEach(sh => {
+            const hw = homeworksList.find(h => h.id === sh.homework_id);
+            if (!hw) return;
+
+            if (hw.reg_date) {
+                if (startDate && hw.reg_date < startDate) return;
+                if (endDate && hw.reg_date > endDate) return;
+            }
+
+            const div = document.createElement('div');
+            const shamsiRegDate = hw.reg_date ? new Date(hw.reg_date).toLocaleDateString('fa-IR') : '';
+            
+            let finalLink = hw.link;
+            if (hw.link) {
+                const sep = (hw.link.indexOf('?') !== -1) ? '&' : '?';
+                if (hw.game_id) {
+                    const studentToken = new URLSearchParams(window.location.search).get('token') || '';
+                    finalLink = `${hw.link}${sep}game_id=${hw.game_id}&homework_id=${hw.id}&student_id=${studentData.id}&token=${studentToken}&required_stars=${hw.required_stars || 3}`;
+                } else if (hw.is_interactive) {
+                    finalLink = `${hw.link}${sep}student_id=${studentData.id}&student_name=${encodeURIComponent(studentData.name)}&homework_id=${hw.id}`;
+                }
+            }
+
+            const isNew = !seenHws.includes(String(sh.homework_id));
+            const highlightClass = isNew ? 'new-item-highlight' : '';
+
+            const prog = gameProgressList.find(p => p.homework_id === hw.id);
+            const hasPlayed = !!prog;
+            const reqStars = hw.required_stars || 3;
+            const starsEarned = prog ? (prog.stars_earned || 0) : 0;
+
+            let gameBtnHtml = '';
+            if (!sh.is_done && finalLink) {
+                if (hw.game_id && hasPlayed) {
+                    if (starsEarned >= reqStars) {
+                        gameBtnHtml = `
+                            <div style="margin-top: 8px; text-align: left;">
+                                <span style="background-color: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; display: inline-flex; align-items: center; gap: 5px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                                    ✅ منتظر تایید معلمی (${toPersianNum(starsEarned)} ⭐ کسب کردی)
+                                </span>
+                            </div>
+                        `;
+                    } else {
+                        const earnedStarsEmoji = '⭐'.repeat(starsEarned);
+                        const reqStarsEmoji = '⭐'.repeat(reqStars);
+                        gameBtnHtml = `
+                            <div style="margin-top: 8px; text-align: left; display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
+                                <span style="background-color: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: right;">
+                                    ⚠️ هنوز به حد نصاب نرسیدی (گرفتی: ${earnedStarsEmoji || '۰'} از ${reqStarsEmoji})
+                                </span>
+                                <a href="${finalLink}" target="_blank" class="task-link" style="background-color: #ef6c00; color: white; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-weight: bold;">
+                                    🎮 دوباره بازی کن و ستاره بگیر
+                                </a>
+                            </div>
+                        `;
+                    }
+                } else {
+                    gameBtnHtml = `
+                        <div style="margin-top: 8px; text-align: left;">
+                            <a href="${finalLink}" target="_blank" class="task-link" style="background-color: #ef6c00; color: white; padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-weight: bold;">
+                                🎮 بازی رو انجام بده
+                            </a>
+                        </div>
+                    `;
+                }
+            }
+
+            let photoBtnHtml = '';
+            if (window.updatingHomeworkId === hw.id) {
+                photoBtnHtml = `
+                    <div style="margin-top: 8px; background:#fffde7; border:1px solid #fff59d; border-radius:6px; padding:8px; animation: pulse 1s infinite;">
+                        <div style="font-weight:bold; color:#f57f17; font-size:0.8rem;">⏳ در حال دریافت آخرین وضعیت تصویر از دیتابیس...</div>
+                    </div>
+                `;
+            } else if (hw.needs_photo) {
+                const uploadedImages = studentHomeworkPhotosList ? studentHomeworkPhotosList.filter(p => p.homework_id === hw.id) : [];
+                const activePhoto = uploadedImages.length > 0 ? uploadedImages[uploadedImages.length - 1] : null;
+
+                const imgText = uploadedImages.length > 1 ? 'تصاویر' : 'تصویر';
+
+                if (sh.is_done) {
+                    if (activePhoto && activePhoto.status === 'approved') {
+                        let thumbHtml = uploadedImages.map(function() {
+                            return '<div class="preview-thumb">🖼️</div>';
+                        }).join('');
+                        
+                        photoBtnHtml = `
+                            <div style="margin-top: 8px; background:#e8f5e9; border:1px solid #c8e6c9; border-radius:6px; padding:8px;">
+                                <div style="font-weight:bold; color:#2e7d32; font-size:0.8rem;">✅ ${imgText} توسط معلم تایید شد.</div>
+                                <div class="preview-thumbnail-list">${thumbHtml}</div>
+                            </div>
+                        `;
+                    }
+                } else {
+                    if (activePhoto && activePhoto.status === 'submitted') {
+                        let thumbHtml = uploadedImages.map(function() {
+                            return '<div class="preview-thumb">🖼️</div>';
+                        }).join('');
+
+                        photoBtnHtml = `
+                            <div style="margin-top: 8px; background:#fffde7; border:1px solid #fff59d; border-radius:6px; padding:8px;">
+                                <div style="font-weight:bold; color:#f57f17; font-size:0.8rem;">⏳ ${imgText} ارسال شد و منتظر بررسی معلمه.</div>
+                                <div class="preview-thumbnail-list">${thumbHtml}</div>
+                            </div>
+                        `;
+                    } else if (activePhoto && activePhoto.status === 'rejected') {
+                        let feedbackMsg = activePhoto.feedback ? `<div style="color:#b71c1c; font-size:0.8rem; margin:3px 0; background:#ffebee; padding:6px; border-radius:4px; border-right:3px solid #d32f2f;">💬 پیام معلم: ${activePhoto.feedback}</div>` : '';
+                        photoBtnHtml = `
+                            <div style="margin-top: 8px; background:#ffebee; border:1px solid #ffcdd2; border-radius:6px; padding:8px;">
+                                <div style="font-weight:bold; color:#c62828; font-size:0.8rem;">❌ ${imgText} رد شده و باید دوباره ارسال کنی.</div>
+                                ${feedbackMsg}
+                                <div style="display:flex; gap:5px; margin-top:8px;">
+                                    <button class="back-btn" style="background:#0288d1; flex:1;" onclick="openPhotoUploadModal('${hw.id}')">📷 ارسال مجدد</button>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        let waActionBtn = '';
+                        if (teacherPhone) {
+                            const waMsg = `سلام آقای معلم\nمن *${studentData.name}* هستم\nعکس تکلیف *${hw.title}* رو می‌فرستم`;
+                            const waUrl = `whatsapp://send?phone=${teacherPhone}&text=${encodeURIComponent(waMsg)}`;
+                            waActionBtn = `<a href="${waUrl}" target="_blank" class="task-link" style="background-color:#555; color:white; padding:6px 12px; border-radius:6px; font-size:0.75rem; text-decoration:none; display:inline-flex; align-items:center; gap:5px; font-weight:bold;">💬 ارسال به واتساپ</a>`;
+                        }
+                        
+                        photoBtnHtml = `
+                            <div style="margin-top: 8px; display:flex; gap:8px; align-items:center;">
+                                <button class="back-btn" style="background:#ef6c00; padding:6px 12px; font-size:0.75rem; flex:1;" onclick="openPhotoUploadModal('${hw.id}')">📷 ارسال تصویر به پرتال</button>
+                                ${waActionBtn}
+                            </div>
+                        `;
+                    }
+                }
+            }
+
+            let gameStarsHtml = '';
+            if (hw.game_id) {
+                const starsEmoji = '⭐'.repeat(reqStars);
+                gameStarsHtml = `
+                    <div style="font-size: 0.8rem; color: #ef6c00; font-weight: bold; margin-top: 4px; display: flex; align-items: center; gap: 4px;">
+                        🎯 ستاره مورد نیاز: ${starsEmoji}
+                    </div>
+                `;
+            }
+
+            div.innerHTML = `
+                <div class="task-title-line">
+                    <span>${hw.title} ${hw.needs_photo ? '<span title="نیاز به ارسال تصویر">📷</span>' : ''}</span>
+                </div>
+                <div class="task-meta">📅 تاریخ ثبت: ${toPersianNum(shamsiRegDate)}</div>
+                ${gameStarsHtml}
+                ${gameBtnHtml}
+                ${photoBtnHtml}
+            `;
+
+            if (sh.is_done) {
+                div.className = `task-row done ${highlightClass}`;
+                listDone.appendChild(div);
+                countD++;
+            } else {
+                div.className = `task-row pending ${highlightClass}`;
+                const deadlineStr = formatDeadline(hw.deadline_date, hw.deadline_time);
+                if (deadlineStr) {
+                    div.innerHTML += `<div class="task-meta" style="color:#c62828; font-weight:bold;">${deadlineStr}</div>`;
+                }
+                listPending.appendChild(div);
+                countP++;
+            }
+        });
+
+        document.getElementById('portal-done-count').textContent = toPersianNum(countD);
+        document.getElementById('portal-pending-count').textContent = toPersianNum(countP);
+
+        if (countP === 0) {
+            listPending.innerHTML = '<p style="text-align:center; color:#2e7d32; font-size:0.85rem; font-weight:bold;">🎉 عالی! همه تکالیف رو انجام دادی.</p>';
+        }
+        if (countD === 0) {
+            listDone.innerHTML = '<p style="text-align:center; color:#777; font-size:0.85rem;">هنوز تکلیف انجام‌شده‌ای توی لیست نیست.</p>';
+        }
+    }
+
+    function renderChecklists() {
+        const container = document.getElementById('portal-checklists-container');
+        container.innerHTML = '';
+        const seenChecklists = getSeenList('seen_checklists');
+
+        if (checklistsList.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#777; font-size:0.85rem;">هیچ چک‌لیستی برات ثبت نشده.</p>';
+            return;
+        }
+
+        checklistsList.forEach(cl => {
+            let goalsArray = [];
+            if (Array.isArray(cl.goals)) {
+                goalsArray = cl.goals;
+            } else if (typeof cl.goals === 'string') {
+                try { goalsArray = JSON.parse(cl.goals); } catch(e) { goalsArray = []; }
+            }
+
+            let completedCount = 0;
+            goalsArray.forEach((g, i) => {
+                const record = checklistRecordsList.find(r => r.checklist_id === cl.id && r.goal_index === i);
+                if (record) completedCount++;
+            });
+
+            const totalGoals = goalsArray.length;
+            const percent = totalGoals > 0 ? Math.round((completedCount / totalGoals) * 100) : 0;
+
+            let goalsHtml = goalsArray.map((g, i) => {
+                const record = checklistRecordsList.find(r => r.checklist_id === cl.id && r.goal_index === i);
+                const isDone = !!record;
+                const dateStr = isDone && record.checked_date ? toPersianNum(record.checked_date.replace(/-/g, '/')) : '';
+                
+                let highlightClass = '';
+                if (isDone) {
+                    const recKey = `${cl.id}_${studentData.id}_${i}`;
+                    const isNew = !seenChecklists.includes(recKey);
+                    if (isNew) highlightClass = 'new-item-highlight';
+                }
+
+                return `
+                    <div class="${highlightClass}" style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px dashed #eee; font-size:0.8rem;">
+                        <span style="color:#333; text-align:right; flex:1; padding-left:10px;">${g}</span>
+                        <span style="font-weight:bold; color:${isDone?'#2e7d32':'#c62828'};">
+                            ${isDone ? `✅ (${dateStr})` : '⏳ در حال تلاش'}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML += `
+                <div style="background:#fff; border:1px solid #ddd; border-radius:10px; padding:12px; margin-bottom:12px; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:8px; margin-bottom:8px; cursor:pointer;" onclick="toggleChecklistDetails('${cl.id}')">
+                        <span style="font-weight:bold; color:var(--primary-dark); font-size:0.9rem;">📋 ${cl.title}</span>
+                        <span style="font-size:0.8rem; font-weight:bold; color:#7b1fa2; background:#f3e5f5; padding:2px 8px; border-radius:10px;">
+                            ✅ ${toPersianNum(completedCount)} از ${toPersianNum(totalGoals)} (${toPersianNum(percent)}٪)
+                        </span>
+                    </div>
+                    <div id="cl-details-${cl.id}" style="display:none; padding-top:5px;">
+                        ${goalsHtml}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function toggleChecklistDetails(id) {
+        const el = document.getElementById(`cl-details-${id}`);
+        if (el.style.display === 'none') {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    }
+
+    function formatDeadline(isoDate, isoTime) {
+        if (!isoDate) return '';
+        const targetDate = new Date(isoDate);
+        const today = new Date();
+        const tZero = new Date(targetDate); tZero.setHours(0,0,0,0);
+        const nZero = new Date(today); nZero.setHours(0,0,0,0);
+        const diffDays = Math.ceil((tZero - nZero) / (1000 * 60 * 60 * 24));
+        let relative = '';
+        if (diffDays === 0) relative = ' (امروز)';
+        else if (diffDays === 1) relative = ' (فردا)';
+        else if (diffDays === -1) relative = ' (دیروز)';
+        const shamsi = targetDate.toLocaleDateString('fa-IR', { month: 'long', day: 'numeric' });
+        let result = `مهلت: ${shamsi}${relative}`;
+        if (isoTime) result += ` ساعت ${isoTime}`;
+        return toPersianNum(result);
+    }
+
+    function setPortalHwDateFilter(mode) {
+        const today = new Date();
+        const startInput = document.getElementById('portal-hw-start');
+        const endInput = document.getElementById('portal-hw-end');
+        if (!startInput || !endInput) return;
+        
+        if (mode === 'today') {
+            startInput.valueAsDate = today;
+            endInput.valueAsDate = today;
+        } else if (mode === 'yesterday') {
+            const yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            startInput.valueAsDate = yesterday;
+            endInput.valueAsDate = yesterday;
+        } else {
+            startInput.value = '';
+            endInput.value = '';
+        }
+
+        const btnToday = document.getElementById('btn-hw-today');
+        const btnYesterday = document.getElementById('btn-hw-yesterday');
+        const btnAll = document.getElementById('btn-hw-all');
+        if (btnToday && btnYesterday && btnAll) {
+            btnToday.style.backgroundColor = (mode === 'today') ? '#0288d1' : '#78909c';
+            btnYesterday.style.backgroundColor = (mode === 'yesterday') ? '#0288d1' : '#78909c';
+            btnAll.style.backgroundColor = (mode === 'all') ? '#0288d1' : '#78909c';
+        }
+
+        renderHomeworks();
+    }
+
+    function updateStarsAndBells() {
+        let gradeStars = 0;
+        gradesList.forEach(g => {
+            if (g.grade_value === '1') gradeStars += 2;
+            else if (g.grade_value === '2') gradeStars += 1;
+        });
+
+        let hwStars = 0;
+        studentHomeworksStatus.forEach(sh => {
+            if (sh.is_done) hwStars += 1;
+        });
+
+        let clStars = checklistRecordsList.length;
+        let totalStars = gradeStars + hwStars + clStars;
+
+        document.getElementById('stars-grades').textContent = `⭐ ${toPersianNum(gradeStars)}`;
+        document.getElementById('stars-homeworks').textContent = `⭐ ${toPersianNum(hwStars)}`;
+        document.getElementById('stars-checklists').textContent = `⭐ ${toPersianNum(clStars)}`;
+        document.getElementById('portal-total-stars').textContent = `⭐ ${toPersianNum(totalStars)}`;
+
+        const seenGrades = getSeenList('seen_grades');
+        const hasNewGrade = gradesList.some(g => {
+            const gId = String(g.id || `${g.subject_id}_${g.lesson_key}_${g.recorded_date}`);
+            return !seenGrades.includes(gId);
+        });
+        document.getElementById('bell-grades').style.display = hasNewGrade ? 'block' : 'none';
+
+        const seenHws = getSeenList('seen_homeworks');
+        const hasNewHw = studentHomeworksStatus.some(sh => {
+            return !seenHws.includes(String(sh.homework_id));
+        });
+        document.getElementById('bell-homeworks').style.display = hasNewHw ? 'block' : 'none';
+
+        const seenChecklists = getSeenList('seen_checklists');
+        const hasNewChecklist = checklistRecordsList.some(r => {
+            const key = `${r.checklist_id}_${studentData.id}_${r.goal_index}`;
+            return !seenChecklists.includes(key);
+        });
+        document.getElementById('bell-checklists').style.display = hasNewChecklist ? 'block' : 'none';
+    }
+
+    function goToPage(id) {
+        var pages = document.querySelectorAll('.page');
+        for (var i = 0; i < pages.length; i++) {
+            pages[i].classList.remove('active');
+        }
+        if (id === 'page-dashboard') {
+            document.getElementById('page-report').classList.remove('active');
+            document.getElementById('page-homework').classList.remove('active');
+            document.getElementById('page-checklist').classList.remove('active');
+            updateStarsAndBells();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+            const target = document.getElementById(id);
+            if (target) {
+                target.classList.add('active');
+
+                if (id === 'page-report') {
+                    const seen = getSeenList('seen_grades');
+                    gradesList.forEach(g => {
+                        const gId = String(g.id || `${g.subject_id}_${g.lesson_key}_${g.recorded_date}`);
+                        if (!seen.includes(gId)) seen.push(gId);
+                    });
+                    saveSeenList('seen_grades', seen);
+                    document.getElementById('bell-grades').style.display = 'none';
+                } else if (id === 'page-homework') {
+                    setPortalHwDateFilter('today');
+
+                    const seen = getSeenList('seen_homeworks');
+                    studentHomeworksStatus.forEach(sh => {
+                        const hwId = String(sh.homework_id);
+                        if (!seen.includes(hwId)) seen.push(hwId);
+                    });
+                    saveSeenList('seen_homeworks', seen);
+                    document.getElementById('bell-homeworks').style.display = 'none';
+
+                    const btnToday = document.getElementById('btn-hw-today');
+                    if (btnToday) {
+                        btnToday.classList.remove('btn-blink');
+                        void btnToday.offsetWidth;
+                        btnToday.classList.add('btn-blink');
+                    }
+                } else if (id === 'page-checklist') {
+                    const seen = getSeenList('seen_checklists');
+                    checklistRecordsList.forEach(r => {
+                        const key = `${r.checklist_id}_${r.student_id}_${r.goal_index}`;
+                        if (!seen.includes(key)) seen.push(key);
+                    });
+                    saveSeenList('seen_checklists', seen);
+                    document.getElementById('bell-checklists').style.display = 'none';
+                }
+
+                setTimeout(() => {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 50);
+            }
+        }
+    }
+
+    function getShamsiDateString(dateObj) {
+        return dateObj.toLocaleDateString('fa-IR', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-');
+    }
+
+    function formatShamsiToUIDate(shamsiStr) {
+        if (!shamsiStr) return '';
+        const parts = shamsiStr.split('-');
+        if (parts.length === 3) {
+            return `${parts[2]}-${parts[1]}-${parts[0]}`;
+        }
+        return shamsiStr;
+    }
+
+    function setupCroppingCanvas() {
+        const canvas = document.getElementById('cropping-canvas');
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 300;
+        canvas.height = 300;
+
+        function draw() {
+            ctx.clearRect(0,0,300,300);
+            if(rawSelectedImage) {
+                ctx.drawImage(rawSelectedImage, imgRenderBox.x, imgRenderBox.y, imgRenderBox.w, imgRenderBox.h);
+                
+                ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
+                ctx.fillRect(0, 0, 300, cropBox.y);
+                ctx.fillRect(0, cropBox.y + cropBox.h, 300, 300 - (cropBox.y + cropBox.h));
+                ctx.fillRect(0, cropBox.y, cropBox.x, cropBox.h);
+                ctx.fillRect(cropBox.x + cropBox.w, cropBox.y, 300 - (cropBox.x + cropBox.w), cropBox.h);
+
+                ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cropBox.x + cropBox.w/3, cropBox.y);
+                ctx.lineTo(cropBox.x + cropBox.w/3, cropBox.y + cropBox.h);
+                ctx.moveTo(cropBox.x + (cropBox.w*2)/3, cropBox.y);
+                ctx.lineTo(cropBox.x + (cropBox.w*2)/3, cropBox.y + cropBox.h);
+                ctx.moveTo(cropBox.x, cropBox.y + cropBox.h/3);
+                ctx.lineTo(cropBox.x + cropBox.w, cropBox.y + cropBox.h/3);
+                ctx.moveTo(cropBox.x, cropBox.y + (cropBox.h*2)/3);
+                ctx.lineTo(cropBox.x + cropBox.w, cropBox.y + (cropBox.h*2)/3);
+                ctx.stroke();
+
+                ctx.strokeStyle = "#00e676";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(cropBox.x, cropBox.y, cropBox.w, cropBox.h);
+
+                ctx.fillStyle = "#ff6d00";
+                const handleSize = 10;
+                ctx.fillRect(cropBox.x - handleSize/2, cropBox.y - handleSize/2, handleSize, handleSize);
+                ctx.fillRect(cropBox.x + cropBox.w - handleSize/2, cropBox.y - handleSize/2, handleSize, handleSize);
+                ctx.fillRect(cropBox.x - handleSize/2, cropBox.y + cropBox.h - handleSize/2, handleSize, handleSize);
+                ctx.fillRect(cropBox.x + cropBox.w - handleSize/2, cropBox.y + cropBox.h - handleSize/2, handleSize, handleSize);
+
+                ctx.fillStyle = "#00b0ff";
+                ctx.fillRect(cropBox.x + cropBox.w/2 - handleSize/2, cropBox.y - handleSize/2, handleSize, handleSize);
+                ctx.fillRect(cropBox.x + cropBox.w/2 - handleSize/2, cropBox.y + cropBox.h - handleSize/2, handleSize, handleSize);
+                ctx.fillRect(cropBox.x - handleSize/2, cropBox.y + cropBox.h/2 - handleSize/2, handleSize, handleSize);
+                ctx.fillRect(cropBox.x + cropBox.w - handleSize/2, cropBox.y + cropBox.h/2 - handleSize/2, handleSize, handleSize);
+            } else {
+                ctx.fillStyle = "rgba(0,0,0,0.5)";
+                ctx.fillRect(0,0,300,300);
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 13px Vazirmatn, Tahoma";
+                ctx.textAlign = "center";
+                ctx.fillText("هنوز تصویری انتخاب نکردی", 150, 150);
+            }
+        }
+
+        canvas.addEventListener('mousedown', startDrag);
+        canvas.addEventListener('mousemove', drag);
+        window.addEventListener('mouseup', endDrag);
+
+        canvas.addEventListener('touchstart', startDragTouch, { passive: false });
+        canvas.addEventListener('touchmove', dragTouch, { passive: false });
+        window.addEventListener('touchend', endDrag);
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: ((e.clientX - rect.left) / rect.width) * 300,
+                y: ((e.clientY - rect.top) / rect.height) * 300
+            };
+        }
+
+        function getTouchPos(e) {
+            if (e.touches.length === 0) return { x: 0, y: 0 };
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: ((e.touches[0].clientX - rect.left) / rect.width) * 300,
+                y: ((e.touches[0].clientY - rect.top) / rect.height) * 300
+            };
+        }
+
+        function startDrag(e) {
+            const pos = getMousePos(e);
+            checkActivePoint(pos.x, pos.y);
+        }
+
+        function startDragTouch(e) {
+            if (e.touches.length === 0) return;
+            e.preventDefault();
+            const pos = getTouchPos(e);
+            checkActivePoint(pos.x, pos.y);
+        }
+
+        function checkActivePoint(mx, my) {
+            const targetMargin = 16;
+            if (Math.hypot(mx - cropBox.x, my - cropBox.y) < targetMargin) {
+                activeHandle = 'top-left';
+            } else if (Math.hypot(mx - (cropBox.x + cropBox.w), my - cropBox.y) < targetMargin) {
+                activeHandle = 'top-right';
+            } else if (Math.hypot(mx - cropBox.x, my - (cropBox.y + cropBox.h)) < targetMargin) {
+                activeHandle = 'bottom-left';
+            } else if (Math.hypot(mx - (cropBox.x + cropBox.w), my - (cropBox.y + cropBox.h)) < targetMargin) {
+                activeHandle = 'bottom-right';
+            } else if (Math.hypot(mx - (cropBox.x + cropBox.w/2), my - cropBox.y) < targetMargin) {
+                activeHandle = 'top';
+            } else if (Math.hypot(mx - (cropBox.x + cropBox.w/2), my - (cropBox.y + cropBox.h)) < targetMargin) {
+                activeHandle = 'bottom';
+            } else if (Math.hypot(mx - cropBox.x, my - (cropBox.y + cropBox.h/2)) < targetMargin) {
+                activeHandle = 'left';
+            } else if (Math.hypot(mx - (cropBox.x + cropBox.w), my - (cropBox.y + cropBox.h/2)) < targetMargin) {
+                activeHandle = 'right';
+            } else if (mx >= cropBox.x && mx <= cropBox.x + cropBox.w && my >= cropBox.y && my <= cropBox.y + cropBox.h) {
+                activeHandle = 'inside';
+            } else {
+                activeHandle = null;
+                return;
+            }
+            dragStart = { x: mx, y: my };
+            cropBoxStart = { x: cropBox.x, y: cropBox.y, w: cropBox.w, h: cropBox.h };
+        }
+
+        function drag(e) {
+            if (activeHandle === null) return;
+            const pos = getMousePos(e);
+            updateDrag(pos.x, pos.y);
+        }
+
+        function dragTouch(e) {
+            if (activeHandle === null || e.touches.length === 0) return;
+            e.preventDefault();
+            const pos = getTouchPos(e);
+            updateDrag(pos.x, pos.y);
+        }
+
+        function updateDrag(mx, my) {
+            const dx = mx - dragStart.x;
+            const dy = my - dragStart.y;
+            const minSize = 30;
+
+            if (activeHandle === 'top-left') {
+                let targetX = Math.max(imgRenderBox.x, Math.min(cropBoxStart.x + dx, cropBoxStart.x + cropBoxStart.w - minSize));
+                let targetY = Math.max(imgRenderBox.y, Math.min(cropBoxStart.y + dy, cropBoxStart.y + cropBoxStart.h - minSize));
+                cropBox.w = cropBoxStart.x + cropBoxStart.w - targetX;
+                cropBox.h = cropBoxStart.y + cropBoxStart.h - targetY;
+                cropBox.x = targetX;
+                cropBox.y = targetY;
+            } else if (activeHandle === 'top-right') {
+                let targetY = Math.max(imgRenderBox.y, Math.min(cropBoxStart.y + dy, cropBoxStart.y + cropBoxStart.h - minSize));
+                cropBox.w = Math.max(minSize, Math.min(imgRenderBox.x + imgRenderBox.w - cropBoxStart.x, cropBoxStart.w + dx));
+                cropBox.h = cropBoxStart.y + cropBoxStart.h - targetY;
+                cropBox.y = targetY;
+            } else if (activeHandle === 'bottom-left') {
+                let targetX = Math.max(imgRenderBox.x, Math.min(cropBoxStart.x + dx, cropBoxStart.x + cropBoxStart.w - minSize));
+                cropBox.w = cropBoxStart.x + cropBoxStart.w - targetX;
+                cropBox.x = targetX;
+                cropBox.h = Math.max(minSize, Math.min(imgRenderBox.y + imgRenderBox.h - cropBoxStart.y, cropBoxStart.h + dy));
+            } else if (activeHandle === 'bottom-right') {
+                cropBox.w = Math.max(minSize, Math.min(imgRenderBox.x + imgRenderBox.w - cropBoxStart.x, cropBoxStart.w + dx));
+                cropBox.h = Math.max(minSize, Math.min(imgRenderBox.y + imgRenderBox.h - cropBoxStart.y, cropBoxStart.h + dy));
+            } else if (activeHandle === 'top') {
+                let targetY = Math.max(imgRenderBox.y, Math.min(cropBoxStart.y + dy, cropBoxStart.y + cropBoxStart.h - minSize));
+                cropBox.h = cropBoxStart.y + cropBoxStart.h - targetY;
+                cropBox.y = targetY;
+            } else if (activeHandle === 'bottom') {
+                cropBox.h = Math.max(minSize, Math.min(imgRenderBox.y + imgRenderBox.h - cropBoxStart.y, cropBoxStart.h + dy));
+            } else if (activeHandle === 'left') {
+                let targetX = Math.max(imgRenderBox.x, Math.min(cropBoxStart.x + dx, cropBoxStart.x + cropBoxStart.w - minSize));
+                cropBox.w = cropBoxStart.x + cropBoxStart.w - targetX;
+                cropBox.x = targetX;
+            } else if (activeHandle === 'right') {
+                cropBox.w = Math.max(minSize, Math.min(imgRenderBox.x + imgRenderBox.w - cropBoxStart.x, cropBoxStart.w + dx));
+            } else if (activeHandle === 'inside') {
+                cropBox.x = Math.max(imgRenderBox.x, Math.min(imgRenderBox.x + imgRenderBox.w - cropBoxStart.w, cropBoxStart.x + dx));
+                cropBox.y = Math.max(imgRenderBox.y, Math.min(imgRenderBox.y + imgRenderBox.h - cropBoxStart.h, cropBoxStart.y + dy));
+            }
+            draw();
+        }
+
+        function endDrag() {
+            activeHandle = null;
+        }
+
+        window.drawCroppingCanvas = draw;
+    }
+
+    function openPhotoUploadModal(homeworkId) {
+        isUploadingActive = true;
+        currentHomeworkIdForUpload = homeworkId;
+        rawSelectedImage = null;
+        imgRenderBox = { x: 0, y: 0, w: 300, h: 300 };
+        queueImages = [];
+        updateQueueUI();
+
+        var hw = homeworksList.find(function(h) { return h.id === homeworkId; });
+        if (hw && document.getElementById('upload-modal-title')) {
+            document.getElementById('upload-modal-title').textContent = hw.title;
+        }
+
+        document.getElementById('crop-select-btn').disabled = true;
+        document.getElementById('photo-upload-modal').style.display = 'flex';
+        if(window.drawCroppingCanvas) window.drawCroppingCanvas();
+    }
+
+    function closePhotoUploadModal() {
+        isUploadingActive = false;
+        document.getElementById('photo-upload-modal').style.display = 'none';
+        currentHomeworkIdForUpload = null;
+    }
+
+    function triggerFileInput(source) {
+        const filePicker = document.getElementById('portal-file-picker');
+        if(source === 'camera') {
+            filePicker.setAttribute('capture', 'environment');
+        } else {
+            filePicker.removeAttribute('capture');
+        }
+        filePicker.click();
+    }
+
+    function handleImageSelected(event) {
+        const file = event.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const img = new Image();
+            img.onload = function() {
+                rawSelectedImage = img;
+                
+                const imgAspect = img.naturalWidth / img.naturalHeight;
+                let renderW, renderH, renderX, renderY;
+                if (imgAspect >= 1) {
+                    renderW = 300;
+                    renderH = 300 / imgAspect;
+                    renderX = 0;
+                    renderY = (300 - renderH) / 2;
+                } else {
+                    renderH = 300;
+                    renderW = 300 * imgAspect;
+                    renderY = 0;
+                    renderX = (300 - renderW) / 2;
+                }
+                imgRenderBox = { x: renderX, y: renderY, w: renderW, h: renderH };
+
+                const minDim = Math.min(imgRenderBox.w, imgRenderBox.h);
+                cropBox = {
+                    x: imgRenderBox.x + (imgRenderBox.w - minDim) / 2 + 10,
+                    y: imgRenderBox.y + (imgRenderBox.h - minDim) / 2 + 10,
+                    w: minDim - 20,
+                    h: minDim - 20
+                };
+
+                document.getElementById('crop-select-btn').disabled = false;
+                if(window.drawCroppingCanvas) window.drawCroppingCanvas();
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function addCroppedImageToQueue() {
+        if(queueImages.length >= 2) {
+            alert('⚠️ صف ارسال پره! تو حداکثر ۲ تا تصویر می‌تونی برای یه تکلیف ارسال کنی.');
+            return;
+        }
+        if(!rawSelectedImage) return;
+
+        const canvas = document.createElement('canvas');
+        
+        const cropAspect = cropBox.w / cropBox.h;
+        let destW = 800;
+        let destH = 800;
+        if (cropAspect >= 1) {
+            destW = 800;
+            destH = Math.round(800 / cropAspect);
+        } else {
+            destH = 800;
+            destW = Math.round(800 * cropAspect);
+        }
+        
+        canvas.width = destW;
+        canvas.height = destH;
+        const ctx = canvas.getContext('2d');
+
+        const scale = rawSelectedImage.naturalWidth / imgRenderBox.w;
+        const minX = Math.round((cropBox.x - imgRenderBox.x) * scale);
+        const minY = Math.round((cropBox.y - imgRenderBox.y) * scale);
+        const width = Math.round(cropBox.w * scale);
+        const height = Math.round(cropBox.h * scale);
+
+        ctx.drawImage(rawSelectedImage, minX, minY, width, height, 0, 0, destW, destH);
+
+        let quality = 0.85;
+        function attemptCompress() {
+            canvas.toBlob(function(blob) {
+                const sizeKB = blob.size / 1024;
+                if(sizeKB > 200 && quality > 0.3) {
+                    quality -= 0.1;
+                    attemptCompress();
+                } else {
+                    queueImages.push({
+                        blob: blob,
+                        url: URL.createObjectURL(blob),
+                        sizeKB: Math.round(sizeKB)
+                    });
+                    updateQueueUI();
+                    rawSelectedImage = null;
+                    document.getElementById('crop-select-btn').disabled = true;
+                    if(window.drawCroppingCanvas) window.drawCroppingCanvas();
+                }
+            }, 'image/jpeg', quality);
+        }
+        attemptCompress();
+    }
+
+    function updateQueueUI() {
+        for(let i=0; i<2; i++) {
+            const slot = document.getElementById(`queue-slot-${i}`);
+            if(queueImages[i]) {
+                const item = queueImages[i];
+                slot.style.backgroundImage = `url('${item.url}')`;
+                slot.style.borderStyle = 'solid';
+                slot.innerHTML = `
+                    <div class="remove-img" onclick="removeFromQueue(${i}, event)">×</div>
+                    <span class="size-badge">${toPersianNum(item.sizeKB)} KB</span>
+                `;
+            } else {
+                slot.style.backgroundImage = 'none';
+                slot.style.borderStyle = 'dashed';
+                slot.innerHTML = '';
+            }
+        }
+        document.getElementById('final-upload-btn').disabled = queueImages.length === 0;
+    }
+
+    function removeFromQueue(index, e) {
+        if(e) e.stopPropagation();
+        queueImages.splice(index, 1);
+        updateQueueUI();
+    }
+
+    async function submitPhotosQueue() {
+        if(!confirm('⚠️ از تصاویری که انتخاب کردی مطمئنی؟ یادت باشه برای این تکلیف فقط یه بار می‌تونی تصویر ارسال کنی.')) {
+            return;
+        }
+
+        const progressContainer = document.getElementById('upload-progress-container');
+        const progressFill = document.getElementById('upload-progress-fill');
+        const statusText = document.getElementById('upload-status-text');
+
+        progressContainer.style.display = 'block';
+        statusText.style.display = 'block';
+        statusText.textContent = 'در حال ارسال تصاویر به سرور...';
+
+        try {
+            isUploadingActive = true;
+            
+            for(let i=0; i<queueImages.length; i++) {
+                const percent = Math.round((i / queueImages.length) * 100);
+                progressFill.style.width = percent + '%';
+                
+                const blob = queueImages[i].blob;
+                const fileExt = 'jpg';
+                const fileName = `${studentData.id}_${currentHomeworkIdForUpload}_${i}_${Date.now()}.${fileExt}`;
+                const filePath = `${studentData.id}/${currentHomeworkIdForUpload}/${fileName}`;
+
+                const { error: uploadError } = await supabaseClient.storage
+                    .from('homework-photos')
+                    .upload(filePath, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true });
+
+                if(uploadError) throw uploadError;
+
+                const { data: publicUrlData } = supabaseClient.storage
+                    .from('homework-photos')
+                    .getPublicUrl(filePath);
+
+                const photoUrl = publicUrlData.publicUrl;
+                const photoRecordId = `${studentData.id}_${currentHomeworkIdForUpload}_${i}`;
+
+                const { error: dbError } = await supabaseClient.from('student_homework_photos').upsert({
+                    id: photoRecordId,
+                    student_id: studentData.id,
+                    homework_id: currentHomeworkIdForUpload,
+                    photo_url: photoUrl,
+                    status: 'submitted'
+                });
+
+                if(dbError) throw dbError;
+            }
+
+            progressFill.style.width = '100%';
+            statusText.textContent = '✅ تصاویر با موفقیت ارسال شدن!';
+
+            window.updatingHomeworkId = currentHomeworkIdForUpload;
+            renderHomeworks();
+
+            setTimeout(async () => {
+                progressContainer.style.display = 'none';
+                statusText.style.display = 'none';
+                isUploadingActive = false;
+                closePhotoUploadModal();
+                if (typeof refreshGameProgress === 'function') {
+                    await refreshGameProgress();
+                }
+                window.updatingHomeworkId = null;
+                renderHomeworks();
+            }, 1500);
+
+        } catch(err) {
+            isUploadingActive = false;
+            progressContainer.style.display = 'none';
+            statusText.style.display = 'block';
+            var errorMsg = err.message || err;
+            if (typeof errorMsg === 'string' && errorMsg.toLowerCase().includes('failed to fetch')) {
+                errorMsg = 'ارتباط با سرور برقرار نشد. لطفاً اینترنتت رو چک کن و دوباره تلاش کن.';
+            }
+            statusText.textContent = '❌ خطا: ' + errorMsg;
+            alert('❌ خطا: ' + errorMsg);
+        }
+    }
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function() {
+            navigator.serviceWorker.register('sw.js')
+                .catch(function(err) {
+                    console.error("Service Worker registration failed:", err);
+                });
+        });
+    }
+</script>
+</body>
+</html>
